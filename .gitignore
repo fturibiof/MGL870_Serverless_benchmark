@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Build outputs & TypeScript incremental cache
+dist/
+*.tsbuildinfo
+
+# Environment & local secrets
+.env
+.env.*
+!.env.example
+packages/azure-functions/local.settings.json
+
+# Local emulators & logs
+azurite-data/
+*.log
+npm-debug.log*
+
+# SSH keys / certificates (safety net)
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

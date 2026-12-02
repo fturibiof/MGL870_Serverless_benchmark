@@ -1,0 +1,17 @@
+{
+  "name": "@mgl870/core",
+  "version": "1.0.0",
+  "description": "Pure domain layer for the e-commerce benchmarking project. Zero runtime dependencies.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "import": "./src/index.ts",
+      "types": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

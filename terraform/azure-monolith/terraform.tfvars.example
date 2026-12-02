@@ -1,0 +1,7 @@
+# Copy to terraform.tfvars and adjust as needed
+location            = "canadacentral"
+subscription_id     = "<your-azure-subscription-id>"
+ssh_public_key_path = "~/.ssh/id_ed25519.pub"
+vm_size             = "Standard_B2pls_v2"
+image_sku           = "server-arm64" # use "server" for x64 VMs, "server-arm64" for Arm64 (B2pls_v2)
+# allowed_ssh_cidr  = "YOUR_PUBLIC_IP/32"

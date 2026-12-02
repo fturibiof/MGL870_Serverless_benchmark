@@ -1,0 +1,33 @@
+# Local .terraform directories (downloaded providers & modules)
+**/.terraform/
+
+# tfstate files — NEVER commit state; use remote backend
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+
+# Crash log files
+crash.log
+crash.*.log
+
+# Sensitive variable files
+*.tfvars
+*.tfvars.json
+!*.tfvars.example   # keep examples in source control
+
+# Override files (local developer customisations)
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# CLI config files
+.terraformrc
+terraform.rc
+
+# Plan files (may contain secrets in plaintext)
+*.tfplan
+tfplan
+
+# Lock file IS committed (keeps provider versions reproducible)
+!.terraform.lock.hcl

@@ -1,0 +1,11 @@
+# Copy this file to terraform.tfvars and fill in your values.
+# Do NOT commit terraform.tfvars — it is git-ignored.
+
+# AWS region
+aws_region = "us-east-1"
+
+# Short project prefix used in resource names
+project_name = "mgl870"
+
+# Lambda memory (MB) — tweak this between benchmark runs to compare cost/perf
+lambda_memory_mb = 256

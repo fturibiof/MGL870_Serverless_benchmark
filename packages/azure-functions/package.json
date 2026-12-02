@@ -1,0 +1,21 @@
+{
+  "name": "@mgl870/azure-functions",
+  "version": "1.0.0",
+  "description": "Azure Functions serverless implementation for the MGL870 benchmark.",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "npm run build && func start",
+    "dev": "func start"
+  },
+  "dependencies": {
+    "@azure/cosmos": "^4.1.0",
+    "@azure/functions": "^4.5.0",
+    "@azure/storage-queue": "^12.19.0",
+    "uuid": "^11.0.3"
+  },
+  "devDependencies": {
+    "@types/uuid": "^10.0.0",
+    "typescript": "^5.5.0"
+  }
+}
