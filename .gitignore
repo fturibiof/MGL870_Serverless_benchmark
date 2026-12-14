@@ -16,6 +16,11 @@ azurite-data/
 *.log
 npm-debug.log*
 
+# Benchmark raw outputs (keep scripts & summary JSONs if desired)
+benchmarks/results/*.csv
+benchmarks/results/*.html
+benchmarks/charts/
+
 # SSH keys / certificates (safety net)
 *.pem
 *.key

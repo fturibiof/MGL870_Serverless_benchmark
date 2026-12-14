@@ -1,0 +1,154 @@
+{
+    "root_group": {
+        "checks": {},
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {
+                "setup": {
+                    "groups": {},
+                    "checks": {
+                            "inventory seeded (201)": {
+                                "passes": 1,
+                                "fails": 0,
+                                "name": "inventory seeded (201)",
+                                "path": "::setup::inventory seeded (201)",
+                                "id": "ae04820283f7c81ea0ef27ce775fe729"
+                            }
+                        },
+                    "name": "setup",
+                    "path": "::setup",
+                    "id": "5c0f8025f7e0b6654089e5b00e950f1a"
+                }
+            }
+    },
+    "metrics": {
+        "http_req_blocked": {
+            "min": 0,
+            "med": 0,
+            "max": 97.84,
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 1.4371728288907997
+        },
+        "http_req_tls_handshaking": {
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0
+        },
+        "http_req_waiting": {
+            "avg": 856.3500236457436,
+            "min": 103.3045,
+            "med": 946.1371,
+            "max": 1586.1996,
+            "p(90)": 1092.57617,
+            "p(95)": 1141.221645
+        },
+        "orders_processed": {
+            "count": 4404,
+            "rate": 54.80913222493072
+        },
+        "http_req_duration{expected_response:true}": {
+            "avg": 858.2602205717966,
+            "min": 103.9902,
+            "med": 947.9886,
+            "max": 1589.9821,
+            "p(90)": 1093.8141200000002,
+            "p(95)": 1142.3308049999998
+        },
+        "http_req_connecting": {
+            "min": 0,
+            "med": 0,
+            "max": 97.84,
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 1.4359709157351677
+        },
+        "http_req_receiving": {
+            "p(90)": 5.727390000000006,
+            "p(95)": 7.934454999999999,
+            "avg": 1.9023436156491822,
+            "min": 0,
+            "med": 0.6615500000000001,
+            "max": 15.1813
+        },
+        "data_sent": {
+            "count": 1971886,
+            "rate": 24540.726727177505
+        },
+        "vus": {
+            "value": 2,
+            "min": 2,
+            "max": 80
+        },
+        "vus_max": {
+            "value": 80,
+            "min": 80,
+            "max": 80
+        },
+        "http_reqs": {
+            "count": 4652,
+            "rate": 57.89556837202037
+        },
+        "http_req_duration": {
+            "max": 1589.9821,
+            "p(90)": 1093.8141200000002,
+            "p(95)": 1142.3308049999998,
+            "avg": 858.2602205717966,
+            "min": 103.9902,
+            "med": 947.9886
+        },
+        "http_req_sending": {
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0.007853310404127258,
+            "min": 0,
+            "med": 0,
+            "max": 4.3362
+        },
+        "iteration_duration": {
+            "max": 1690.4176,
+            "p(90)": 1194.2189,
+            "p(95)": 1242.7086,
+            "avg": 960.5160191141706,
+            "min": 232.5265,
+            "med": 1049.5645
+        },
+        "data_received": {
+            "count": 2607181,
+            "rate": 32447.168066150567
+        },
+        "iterations": {
+            "count": 4651,
+            "rate": 57.883123064975656
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 4652,
+            "thresholds": {
+                "rate<0.10": false
+            },
+            "value": 0
+        },
+        "create_order_duration_ms": {
+            "med": 948.0122,
+            "max": 1589.9821,
+            "p(90)": 1093.8322,
+            "p(95)": 1142.3470499999999,
+            "avg": 858.4223943023001,
+            "min": 132.2364
+        },
+        "orders_declined_payment": {
+            "count": 247,
+            "rate": 3.073990840044934
+        },
+        "checks": {
+            "passes": 1,
+            "fails": 0,
+            "value": 1
+        }
+    }
+}

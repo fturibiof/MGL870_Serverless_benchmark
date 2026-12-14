@@ -1,11 +1,11 @@
-output "function_app_name" {
-  description = "Name of the Function App — used in `func azure functionapp publish`."
-  value       = azurerm_linux_function_app.this.name
+output "acr_name" {
+  description = "Azure Container Registry name — used in `az acr build`."
+  value       = azurerm_container_registry.this.name
 }
 
 output "function_app_url" {
-  description = "Base URL for all API routes."
-  value       = "https://${azurerm_linux_function_app.this.default_hostname}/api"
+  description = "Base URL for all API routes (pass to k6 as BASE_URL)."
+  value       = "https://${azurerm_container_app.this.ingress[0].fqdn}/api"
 }
 
 output "cosmos_db_name" {

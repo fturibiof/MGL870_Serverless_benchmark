@@ -1,0 +1,4 @@
+# Copy to terraform.tfvars and fill in your subscription_id
+location         = "westus"
+subscription_id  = "<your-azure-subscription-id>"
+cosmos_free_tier = true

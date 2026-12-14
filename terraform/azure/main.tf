@@ -6,20 +6,23 @@ terraform {
       version = "~> 4.0"
     }
   }
-  # Using local backend — no storage account needed before first deploy.
-  # Switch to azurerm backend later if you want shared remote state.
   backend "local" {}
 }
 
 provider "azurerm" {
-  features {}
-  # Authenticate before running:  az login
+  features {
+    resource_group {
+      # Allow Terraform to clean up RG even if Azure auto-created sub-resources
+      prevent_deletion_if_contains_resources = false
+    }
+  }
+  subscription_id = var.subscription_id
 }
 
 locals {
-  prefix = "${var.project_name}-${var.environment}"
-  # Storage account names: lowercase alphanumeric, 3-24 chars
-  storage_name = replace(lower("${var.project_name}${var.environment}sa"), "-", "")
+  prefix       = "${var.project_name}-${var.environment}"
+  storage_name = substr(replace(lower("${var.project_name}${var.environment}sa"), "-", ""), 0, 24)
+  acr_name     = substr(replace(lower("${var.project_name}${var.environment}acr"), "-", ""), 0, 50)
 }
 
 # ── Resource Group ────────────────────────────────────────────────────────────
@@ -29,22 +32,32 @@ resource "azurerm_resource_group" "this" {
   location = var.location
 }
 
-# ── Storage Account (required for Functions + Queue Storage) ──────────────────
+# ── Storage Account + Queue (for Order Events & Functions host) ───────────────
 
 resource "azurerm_storage_account" "this" {
-  name                     = substr(local.storage_name, 0, 24)
+  name                     = local.storage_name
   resource_group_name      = azurerm_resource_group.this.name
   location                 = azurerm_resource_group.this.location
   account_tier             = "Standard"
-  account_replication_type = "LRS" # cheapest — single region
+  account_replication_type = "LRS"
 }
 
 resource "azurerm_storage_queue" "order_events" {
-  name                 = "order-events"
-  storage_account_name = azurerm_storage_account.this.name
+  name               = "order-events"
+  storage_account_id = azurerm_storage_account.this.id
 }
 
-# ── Cosmos DB (Serverless mode — pay per request, no minimum cost) ────────────
+# ── Container Registry (holds the Azure Functions container image) ────────────
+
+resource "azurerm_container_registry" "this" {
+  name                = local.acr_name
+  resource_group_name = azurerm_resource_group.this.name
+  location            = azurerm_resource_group.this.location
+  sku                 = "Basic"
+  admin_enabled       = true
+}
+
+# ── Cosmos DB (Serverless mode) ───────────────────────────────────────────────
 
 resource "azurerm_cosmosdb_account" "this" {
   name                = "${local.prefix}-cosmos"
@@ -53,12 +66,10 @@ resource "azurerm_cosmosdb_account" "this" {
   offer_type          = "Standard"
   kind                = "GlobalDocumentDB"
 
-  # Serverless: pay per Request Unit consumed, no provisioned throughput charge
   capabilities {
     name = "EnableServerless"
   }
 
-  # Session consistency is a good balance of performance and consistency
   consistency_policy {
     consistency_level = "Session"
   }
@@ -68,9 +79,6 @@ resource "azurerm_cosmosdb_account" "this" {
     failover_priority = 0
   }
 
-  # Set to true to use the free tier (1000 RU/s + 25 GB free).
-  # Note: only ONE free-tier account is allowed per Azure subscription.
-  # Set to false if you already have a free-tier Cosmos DB account.
   free_tier_enabled = var.cosmos_free_tier
 }
 
@@ -104,7 +112,7 @@ resource "azurerm_cosmosdb_sql_container" "payments" {
   partition_key_paths = ["/orderId"]
 }
 
-# ── Application Insights (monitoring — free up to 5 GB/month) ────────────────
+# ── Log Analytics + Application Insights ──────────────────────────────────────
 
 resource "azurerm_log_analytics_workspace" "this" {
   name                = "${local.prefix}-logs"
@@ -122,54 +130,99 @@ resource "azurerm_application_insights" "this" {
   application_type    = "Node.JS"
 }
 
-# ── Function App (Consumption = Serverless, pay per invocation) ───────────────
+# ── Azure Container Apps (Consumption / Scale-to-Zero Serverless) ─────────────
+# Replaces Y1 App Service Plan (which has 0 quota on student subscriptions).
+# Scales to 0 replicas when idle and auto-scales up to 10 replicas on HTTP load.
 
-resource "azurerm_service_plan" "this" {
-  name                = "${local.prefix}-plan"
-  resource_group_name = azurerm_resource_group.this.name
-  location            = azurerm_resource_group.this.location
-  os_type             = "Linux"
-  sku_name            = "Y1" # Y1 = Consumption plan (serverless)
+resource "azurerm_container_app_environment" "this" {
+  name                       = "${local.prefix}-cae"
+  location                   = azurerm_resource_group.this.location
+  resource_group_name        = azurerm_resource_group.this.name
+  log_analytics_workspace_id = azurerm_log_analytics_workspace.this.id
 }
 
-resource "azurerm_linux_function_app" "this" {
-  name                = "${local.prefix}-func"
-  resource_group_name = azurerm_resource_group.this.name
-  location            = azurerm_resource_group.this.location
+resource "azurerm_container_app" "this" {
+  name                         = "${local.prefix}-func"
+  container_app_environment_id = azurerm_container_app_environment.this.id
+  resource_group_name          = azurerm_resource_group.this.name
+  revision_mode                = "Single"
 
-  storage_account_name       = azurerm_storage_account.this.name
-  storage_account_access_key = azurerm_storage_account.this.primary_access_key
-  service_plan_id            = azurerm_service_plan.this.id
+  registry {
+    server               = azurerm_container_registry.this.login_server
+    username             = azurerm_container_registry.this.admin_username
+    password_secret_name = "acr-password"
+  }
 
-  site_config {
-    application_stack {
-      node_version = "22"
+  secret {
+    name  = "acr-password"
+    value = azurerm_container_registry.this.admin_password
+  }
+
+  ingress {
+    external_enabled = true
+    target_port      = 80
+
+    traffic_weight {
+      percentage      = 100
+      latest_revision = true
     }
   }
 
-  app_settings = {
-    # Runtime
-    FUNCTIONS_WORKER_RUNTIME = "node"
-    WEBSITE_RUN_FROM_PACKAGE = "1" # deploy by uploading a ZIP
+  template {
+    min_replicas = 0
+    max_replicas = 10
 
-    # Cosmos DB
-    COSMOS_CONNECTION_STRING = azurerm_cosmosdb_account.this.primary_sql_connection_string
-    COSMOS_DATABASE_NAME     = azurerm_cosmosdb_sql_database.benchmark.name
+    http_scale_rule {
+      name                = "http-scaling"
+      concurrent_requests = "10"
+    }
 
-    # Azure Queue Storage
-    AZURE_STORAGE_CONNECTION_STRING = azurerm_storage_account.this.primary_connection_string
-    ORDER_QUEUE_NAME                = azurerm_storage_queue.order_events.name
+    container {
+      name   = "azure-functions"
+      image  = "${azurerm_container_registry.this.login_server}/azure-functions:${var.image_tag}"
+      cpu    = 0.5
+      memory = "1Gi"
 
-    # Payment simulator tuning
-    PAYMENT_DECLINE_RATE = "0.05"
-    PAYMENT_MIN_DELAY_MS = "50"
-    PAYMENT_MAX_DELAY_MS = "150"
-
-    # Application Insights
-    APPINSIGHTS_INSTRUMENTATIONKEY        = azurerm_application_insights.this.instrumentation_key
-    APPLICATIONINSIGHTS_CONNECTION_STRING = azurerm_application_insights.this.connection_string
-
-    # Required by the Functions host for triggers/bindings internal storage
-    AzureWebJobsStorage = azurerm_storage_account.this.primary_connection_string
+      env {
+        name  = "FUNCTIONS_WORKER_RUNTIME"
+        value = "node"
+      }
+      env {
+        name  = "COSMOS_CONNECTION_STRING"
+        value = azurerm_cosmosdb_account.this.primary_sql_connection_string
+      }
+      env {
+        name  = "COSMOS_DATABASE_NAME"
+        value = azurerm_cosmosdb_sql_database.benchmark.name
+      }
+      env {
+        name  = "AZURE_STORAGE_CONNECTION_STRING"
+        value = azurerm_storage_account.this.primary_connection_string
+      }
+      env {
+        name  = "ORDER_QUEUE_NAME"
+        value = azurerm_storage_queue.order_events.name
+      }
+      env {
+        name  = "PAYMENT_DECLINE_RATE"
+        value = "0.05"
+      }
+      env {
+        name  = "PAYMENT_MIN_DELAY_MS"
+        value = "50"
+      }
+      env {
+        name  = "PAYMENT_MAX_DELAY_MS"
+        value = "150"
+      }
+      env {
+        name  = "APPLICATIONINSIGHTS_CONNECTION_STRING"
+        value = azurerm_application_insights.this.connection_string
+      }
+      env {
+        name  = "AzureWebJobsStorage"
+        value = azurerm_storage_account.this.primary_connection_string
+      }
+    }
   }
 }
